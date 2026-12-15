@@ -18,8 +18,14 @@ public class RepositorioClientesPadron implements RepositorioClientes {
     }
     public RepositorioClientesPadron(String host, int puerto,
                                      int conexionMs, int lecturaMs) {
-        this.host = host; this.puerto = puerto;
-        this.conexionMs = conexionMs; this.lecturaMs = lecturaMs;
+        if (host == null || host.isBlank() || puerto < 1 || puerto > 65535
+                || conexionMs <= 0 || lecturaMs <= 0) {
+            throw new IllegalArgumentException("Configuración del padrón inválida");
+        }
+        this.host = host;
+        this.puerto = puerto;
+        this.conexionMs = conexionMs;
+        this.lecturaMs = lecturaMs;
     }
     @Override public Cliente buscarPorCedula(String cedula) {
         if (cedula == null || !cedula.matches("[0-9]{9}")) {

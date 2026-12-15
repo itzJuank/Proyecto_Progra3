@@ -1,7 +1,6 @@
 package sifac.padron;
 
-import java.io.*;
-import java.net.*;
+import java.net.ServerSocket;
 
 /**
  * FASE 1 · un solo cliente a la vez. Aqui esta la falla que motiva el hilo.
@@ -18,37 +17,13 @@ public class ServidorSecuencial {
         repo.cargar(rutaPadron, rutaDistelec);
         System.out.println("[servidor] padron cargado: " + repo.cantidad() + " electores");
 
-        ServerSocket servidor = new ServerSocket(PUERTO);
-        System.out.println("[servidor] escuchando en el puerto " + PUERTO);
-
-        int atendidos = 0;
         int limite = args.length > 2 ? Integer.parseInt(args[2]) : Integer.MAX_VALUE;
-
-        while (atendidos < limite) {
-            Socket s = servidor.accept();
-            System.out.println("[servidor] conectado " + s.getPort());
-            atender(s, repo);
-            atendidos++;
-        }
-        servidor.close();
-        System.out.println("[servidor] cerrado");
-    }
-
-    static void atender(Socket s, RepositorioPadron repo) throws Exception {
-        BufferedReader in = new BufferedReader(new InputStreamReader(s.getInputStream()));
-        PrintWriter out = new PrintWriter(s.getOutputStream(), true);
-        String cedula;
-        while ((cedula = in.readLine()) != null) {
-            if (cedula.equals("SALIR")) {
-                break;
+        try (ServerSocket servidor = new ServerSocket(PUERTO)) {
+            System.out.println("[servidor] escuchando en el puerto " + PUERTO);
+            for (int atendidos = 0; atendidos < limite; atendidos++) {
+                new AtencionCliente(servidor.accept(), repo).run();
             }
-            Thread.sleep(1500);                   // simula una consulta pesada
-            Elector e = repo.buscarBinaria(cedula.trim());
-            out.println(e == null ? "NOTFOUND"
-                    : "OK|" + e.getCedula() + "|" + e.getNombreCompleto()
-                    + "|" + repo.ubicacionDe(e) + "|junta " + e.getJunta());
         }
-        s.close();
-        System.out.println("[servidor] desconectado " + s.getPort());
+        System.out.println("[servidor] cerrado");
     }
 }

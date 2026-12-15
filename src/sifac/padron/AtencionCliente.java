@@ -1,13 +1,18 @@
 package sifac.padron;
 
-import java.io.*;
-import java.net.*;
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
 
 /** FASE 2 · lo que corre DENTRO de cada hilo. Implementa Runnable, no extiende Thread. */
 public class AtencionCliente implements Runnable {
 
-    private Socket socket;
-    private RepositorioPadron repo;
+    private final Socket socket;
+    private final RepositorioPadron repo;
 
     public AtencionCliente(Socket socket, RepositorioPadron repo) {
         this.socket = socket;
@@ -17,25 +22,30 @@ public class AtencionCliente implements Runnable {
     @Override
     public void run() {
         String yo = Thread.currentThread().getName();
-        try (BufferedReader in = new BufferedReader(
-                     new InputStreamReader(socket.getInputStream()));
-             PrintWriter out = new PrintWriter(socket.getOutputStream(), true)) {
-
+        try (socket;
+             BufferedReader entrada = new BufferedReader(new InputStreamReader(
+                     socket.getInputStream(), StandardCharsets.UTF_8));
+             BufferedWriter salida = new BufferedWriter(new OutputStreamWriter(
+                     socket.getOutputStream(), StandardCharsets.UTF_8))) {
+            socket.setSoTimeout(5000);
             System.out.println("[" + yo + "] atendiendo");
             String cedula;
-            while ((cedula = in.readLine()) != null) {
+            while ((cedula = entrada.readLine()) != null) {
                 if (cedula.equals("SALIR")) break;
                 Thread.sleep(1500);
-                Elector e = repo.buscarBinaria(cedula.trim());
-                out.println(e == null ? "NOTFOUND"
+                String numero = cedula.trim();
+                Elector e = numero.matches("[0-9]{9}") ? repo.buscarBinaria(numero) : null;
+                salida.write(e == null ? "NOTFOUND"
                         : "OK|" + e.getCedula() + "|" + e.getNombreCompleto()
                           + "|" + repo.ubicacionDe(e) + "|junta " + e.getJunta());
-                System.out.println("[" + yo + "] respondio " + cedula);
+                salida.newLine();
+                salida.flush();
             }
-        } catch (Exception ex) {
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        } catch (IOException ex) {
             System.out.println("[" + yo + "] error: " + ex.getMessage());
         } finally {
-            try { socket.close(); } catch (IOException ignored) {}
             System.out.println("[" + yo + "] termino");
         }
     }

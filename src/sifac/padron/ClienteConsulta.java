@@ -2,6 +2,7 @@ package sifac.padron;
 
 import java.io.*;
 import java.net.*;
+import java.nio.charset.StandardCharsets;
 
 public class ClienteConsulta {
     public static void main(String[] args) throws Exception {
@@ -14,17 +15,23 @@ public class ClienteConsulta {
 
         long t0 = System.currentTimeMillis();
 
-        Socket s = new Socket("localhost", puerto);
-        BufferedReader in = new BufferedReader(new InputStreamReader(s.getInputStream()));
-        PrintWriter out = new PrintWriter(s.getOutputStream(), true);
-
-        for (String cedula : cedulas) {
-            out.println(cedula);
-            String r = in.readLine();
-            long ms = System.currentTimeMillis() - t0;
-            System.out.printf("%-10s t=%5d ms  %s -> %s%n", etiqueta, ms, cedula, r);
+        try (Socket socket = new Socket()) {
+            socket.connect(new InetSocketAddress("localhost", puerto), 2500);
+            socket.setSoTimeout(4500);
+            try (BufferedReader entrada = new BufferedReader(new InputStreamReader(
+                         socket.getInputStream(), StandardCharsets.UTF_8));
+                 PrintWriter salida = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8)) {
+                for (String cedula : cedulas) {
+                    salida.println(cedula);
+                    String respuesta = entrada.readLine();
+                    if (respuesta == null) {
+                        throw new IOException("El padrón cerró sin responder");
+                    }
+                    long ms = System.currentTimeMillis() - t0;
+                    System.out.printf("%-10s t=%5d ms  %s -> %s%n", etiqueta, ms, cedula, respuesta);
+                }
+                salida.println("SALIR");
+            }
         }
-        out.println("SALIR");
-        s.close();
     }
 }
