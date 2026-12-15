@@ -8,17 +8,22 @@ public class NotaCredito extends Documento {
     }
 
     @Override
-    public String getTipo() {
-        return "Nota de crédito";
+    public TipoDocumento getTipoDocumento() {
+        return TipoDocumento.NOTA_CREDITO;
     }
 
     @Override
     public BigDecimal calcularTotal() {
-        return calcularTotalConImpuesto().negate();
+        return calcularTotalConImpuesto();
     }
 
     @Override
     public boolean descuentaInventario() {
         return false;
+    }
+
+    @Override
+    protected int signoMontos() {
+        return -1;
     }
 }

@@ -8,8 +8,8 @@ public class FacturaCredito extends Documento {
     }
 
     @Override
-    public String getTipo() {
-        return "Factura de crédito";
+    public TipoDocumento getTipoDocumento() {
+        return TipoDocumento.CREDITO;
     }
 
     @Override

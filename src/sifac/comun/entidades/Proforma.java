@@ -8,8 +8,8 @@ public class Proforma extends Documento {
     }
 
     @Override
-    public String getTipo() {
-        return "Proforma";
+    public TipoDocumento getTipoDocumento() {
+        return TipoDocumento.PROFORMA;
     }
 
     @Override

@@ -2,9 +2,6 @@ package sifac.comun.logica;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import sifac.comun.datos.RepositorioDocumentos;
@@ -77,34 +74,15 @@ public class ServicioFacturacion implements AutoCloseable {
     }
 
     public List<Documento> listarDelDia(LocalDate fecha) {
-        List<Documento> documentos = new ArrayList<>();
-        for (Documento documento : emitidos.listar()) {
-            if (fecha.equals(documento.getFechaEmision())) {
-                documentos.add(documento);
-            }
-        }
-        documentos.sort(Comparator.comparing(Documento::calcularTotal)
-                .thenComparingLong(Documento::getNumero));
-        return documentos;
+        return ConsultasDocumentos.listarDelDia(emitidos.listar(), fecha);
     }
 
     public Documento buscarPorNumero(long numero) {
-        List<Documento> documentos = emitidos.listar();
-        documentos.sort(Comparator.comparingLong(Documento::getNumero));
-        List<Long> numeros = new ArrayList<>();
-        for (Documento documento : documentos) {
-            numeros.add(documento.getNumero());
-        }
-        int indice = Collections.binarySearch(numeros, numero);
-        return indice < 0 ? null : documentos.get(indice);
+        return ConsultasDocumentos.buscarPorNumero(emitidos.listar(), numero);
     }
 
     public BigDecimal calcularCierre(LocalDate fecha) {
-        BigDecimal total = BigDecimal.ZERO;
-        for (Documento documento : listarDelDia(fecha)) {
-            total = total.add(documento.calcularTotal());
-        }
-        return total;
+        return ConsultasDocumentos.calcularCierre(listarDelDia(fecha));
     }
 
     @Override

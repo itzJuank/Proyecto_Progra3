@@ -12,5 +12,7 @@ public interface RepositorioInventario {
 
     int consultarExistencias(String codigo);
 
+    void validarDescuento(LineaDetalle[] lineas);
+
     void descontar(LineaDetalle[] lineas);
 }

@@ -8,8 +8,8 @@ public class FacturaContado extends Documento {
     }
 
     @Override
-    public String getTipo() {
-        return "Factura de contado";
+    public TipoDocumento getTipoDocumento() {
+        return TipoDocumento.CONTADO;
     }
 
     @Override

@@ -14,6 +14,8 @@ public abstract class Documento {
     private EstadoDocumento estado;
     private long numero;
     private LocalDate fechaEmision;
+    private Moneda moneda = Moneda.CRC;
+    private BigDecimal tipoCambio = BigDecimal.ONE;
 
     protected Documento(Cliente cliente, BigDecimal porcentajeImpuesto) {
         if (cliente == null) {
@@ -55,11 +57,37 @@ public abstract class Documento {
         return copia;
     }
 
-    public abstract String getTipo();
+    public String getTipo() {
+        return getTipoDocumento().toString();
+    }
+
+    public abstract TipoDocumento getTipoDocumento();
 
     public abstract BigDecimal calcularTotal();
 
     public abstract boolean descuentaInventario();
+
+    public BigDecimal getPorcentajeImpuesto() {
+        return porcentajeImpuesto;
+    }
+
+    public synchronized Moneda getMoneda() {
+        return moneda;
+    }
+
+    public synchronized BigDecimal getTipoCambio() {
+        return tipoCambio;
+    }
+
+    public synchronized void seleccionarMoneda(Moneda moneda, BigDecimal tipoCambio) {
+        exigirBorrador();
+        if (moneda == null || tipoCambio == null || tipoCambio.signum() <= 0
+                || (moneda == Moneda.CRC && tipoCambio.compareTo(BigDecimal.ONE) != 0)) {
+            throw new IllegalArgumentException("Moneda o tipo de cambio inválido");
+        }
+        this.moneda = moneda;
+        this.tipoCambio = tipoCambio;
+    }
 
     public synchronized void agregarLinea(LineaDetalle linea) {
         exigirBorrador();
@@ -94,9 +122,34 @@ public abstract class Documento {
         cambiarEstado(EstadoDocumento.EMITIDO);
     }
 
+    public synchronized void registrarPendiente(LocalDate fecha) {
+        validarEmision();
+        if (fecha == null) {
+            throw new IllegalArgumentException("Indique la fecha de emisión");
+        }
+        fechaEmision = fecha;
+        cambiarEstado(EstadoDocumento.EMITIDO);
+    }
+
+    public synchronized void confirmarEnvio(long consecutivo, LocalDate fecha) {
+        if (estado != EstadoDocumento.EMITIDO || numero != 0 || consecutivo <= 0 || fecha == null) {
+            throw new IllegalStateException("Confirmación incompatible con el documento pendiente");
+        }
+        numero = consecutivo;
+        fechaEmision = fecha;
+        marcarEnviado();
+    }
+
+    public synchronized void rechazarEnvio() {
+        if (estado != EstadoDocumento.EMITIDO || numero != 0) {
+            throw new IllegalStateException("El documento no está pendiente de confirmación");
+        }
+        cambiarEstado(EstadoDocumento.RECHAZADO);
+    }
+
     public synchronized void marcarEnviado() {
-        if (estado == EstadoDocumento.BORRADOR) {
-            throw new IllegalStateException("Emita el documento antes de enviarlo");
+        if (numero <= 0) {
+            throw new IllegalStateException("El documento requiere un consecutivo para marcarse enviado");
         }
         if (estado == EstadoDocumento.EMITIDO) {
             cambiarEstado(EstadoDocumento.ENVIADO);
@@ -104,12 +157,41 @@ public abstract class Documento {
     }
 
     protected synchronized BigDecimal calcularTotalConImpuesto() {
+        return convertir(totalBase());
+    }
+
+    public synchronized BigDecimal calcularSubtotal() {
+        return convertir(subtotalBase());
+    }
+
+    public synchronized BigDecimal calcularImpuesto() {
+        return calcularTotal().subtract(calcularSubtotal());
+    }
+
+    public synchronized BigDecimal calcularTotalColones() {
+        return totalBase().setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private BigDecimal convertir(BigDecimal monto) {
+        return monto.divide(tipoCambio, 2, RoundingMode.HALF_UP);
+    }
+
+    private BigDecimal totalBase() {
+        BigDecimal subtotal = subtotalBase();
+        BigDecimal impuesto = subtotal.multiply(porcentajeImpuesto.movePointLeft(2));
+        return subtotal.add(impuesto);
+    }
+
+    private BigDecimal subtotalBase() {
         BigDecimal subtotal = BigDecimal.ZERO;
         for (LineaDetalle linea : getLineas()) {
             subtotal = subtotal.add(linea.calcularSubtotal());
         }
-        BigDecimal impuesto = subtotal.multiply(porcentajeImpuesto.movePointLeft(2));
-        return subtotal.add(impuesto).setScale(2, RoundingMode.HALF_UP);
+        return subtotal.multiply(BigDecimal.valueOf(signoMontos()));
+    }
+
+    protected int signoMontos() {
+        return 1;
     }
 
     private void exigirBorrador() {

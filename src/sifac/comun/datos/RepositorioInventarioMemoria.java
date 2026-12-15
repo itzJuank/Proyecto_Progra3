@@ -53,7 +53,16 @@ public class RepositorioInventarioMemoria implements RepositorioInventario {
     }
 
     @Override
+    public synchronized void validarDescuento(LineaDetalle[] lineas) {
+        prepararSaldos(lineas);
+    }
+
+    @Override
     public synchronized void descontar(LineaDetalle[] lineas) {
+        existencias.putAll(prepararSaldos(lineas));
+    }
+
+    private Map<String, Integer> prepararSaldos(LineaDetalle[] lineas) {
         Map<String, Integer> saldos = new HashMap<>();
         // Cada línea usa el saldo provisional del producto. Se aplican juntos al final.
         for (LineaDetalle linea : lineas) {
@@ -67,6 +76,6 @@ public class RepositorioInventarioMemoria implements RepositorioInventario {
             }
             saldos.put(codigo, disponible - linea.getCantidad());
         }
-        existencias.putAll(saldos);
+        return saldos;
     }
 }
