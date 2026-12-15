@@ -1,64 +1,38 @@
-# SIFAC · Entrega 1
+# SIFAC · Entrega 2
 
-## Estructura de paquetes
+Sistema de facturación para ferretería. Desde la caja puedes consultar clientes, vender en colones o dólares, revisar el inventario y hacer el cierre del día.
 
-```text
-src/
-└── sifac/
-    ├── comun/
-    │   ├── entidades/
-    │   ├── estructuras/
-    │   ├── datos/
-    │   └── logica/
-    ├── padron/
-    ├── central/
-    └── caja/
+## Cómo iniciar el programa
+
+Abre en **Apache NetBeans 31** la carpeta que contiene `build.xml`. Selecciona **JDK 26** y ejecuta **Clean and Build**. También puedes compilar desde una terminal con `ant clean jar`.
+
+Desde la carpeta del proyecto, ejecuta cada servidor en una terminal distinta y déjalos abiertos.
+
+```sh
+# Padrón de clientes
+java -cp build/classes sifac.padron.ServidorConcurrente
+
+# Servidor de facturación e inventario
+java -cp build/classes sifac.central.ServidorCentral
 ```
 
-Las pruebas JUnit están bajo `test/sifac/comun`. Las demostraciones de hilos, la carrera de inventario y la verificación del padrón están en `test/sifac/pruebas`.
+En NetBeans, elige **Run Project** para abrir la caja. Si quieres abrir dos cajas desde la terminal, usa nombres distintos.
 
-## Compilar y ejecutar la caja local
-
-En NetBeans, selecciona **File → Open Project**, elige la carpeta `SIFAC_Entrega1` y ejecuta **Run Project**. La clase principal es `sifac.caja.ConsolaCajaLocal`.
-
-## Organización de la facturación
-
-| Paquete | Responsabilidad |
-| --- | --- |
-| `sifac.comun.entidades` | `Documento` y sus cuatro subclases calculan el total y determinan si la emisión descuenta inventario. `Producto`, `LineaDetalle` y `Cliente` aportan los datos del documento. |
-| `sifac.comun.estructuras` | La pila de deshacer, la lista enlazada de estados y la cola de envío usan nodos propios. Las consultas de líneas e historial devuelven copias en arreglos. |
-| `sifac.comun.datos` | Interfaces de clientes, inventario y documentos. Los repositorios en memoria mantienen el catálogo, las existencias, los consecutivos y los documentos. |
-| `sifac.comun.logica` | `ServicioFacturacion` valida líneas, emite documentos, lista por monto, busca por número y calcula el cierre. `ProcesadorEnvios` usa un `Runnable` para entregar la cola al repositorio local que representa al central. |
-| `sifac.caja` | `ConsolaCajaLocal` conecta los repositorios y servicios y presenta las operaciones en el menú. |
-
-```mermaid
-flowchart
-    Caja[ConsolaCajaLocal] --> Clientes[ServicioClientes]
-    Caja --> Facturacion[ServicioFacturacion]
-    Clientes --> RepoClientes[RepositorioClientes]
-    Facturacion --> Repositorios[Interfaces de inventario y documentos]
-    Facturacion --> Documento[Documento y LineaDetalle]
-    Documento --> Estructuras[Pila y lista enlazada]
-    Facturacion --> Cola[Cola propia]
-    Facturacion --> Envios[ProcesadorEnvios]
-    Envios --> Cola
-    Envios --> Repositorios
+```sh
+java -jar dist/SIFAC_Entrega1.jar caja-1
+java -jar dist/SIFAC_Entrega1.jar caja-2
 ```
-## Limitaciones actuales
 
-El catálogo, las existencias, los documentos y los consecutivos se reinician con cada ejecución. El padrón incluido contiene datos sintéticos. El receptor del central se simula en memoria y un fallo de recepción conserva los pendientes durante la sesión. La facturación de esta entrega se ejecuta localmente y la integración de red y tipo de cambio corresponden a la Entrega 2.
+## Prueba rápida
 
-### Criterios de negocio por confirmar
+1. Ingresa `13` como porcentaje de impuesto de prueba.
+2. En **Nuevo documento**, consulta la cédula ficticia `112340567` y selecciona **Factura de contado**.
+3. Elige colones, agrega una unidad de `P001` y pulsa **Emitir**.
+4. Abre **Confirmados de hoy por monto** para ver el número de factura. Consulta el inventario o el cierre desde el menú.
 
-- **Impuesto y redondeo.** La caja aplica la tasa indicada para la sesión al subtotal y redondea el total del documento a dos decimales con `HALF_UP`. Confirma la tasa y el momento de redondeo.
-- **Factura de crédito.** Usa el mismo cálculo de la factura de contado.
-- **Nota de crédito y proforma.** La nota registra un total negativo y la proforma muestra un total estimado. El inventario se descuenta al emitir facturas.
-- **Cierre.** Suma los totales con su signo de los documentos emitidos en la fecha del equipo. Confirma si este informe debe excluir algún tipo de documento.
+Para probar dólares, elige **USD** al crear el documento. SIFAC consulta la tasa de venta del Banco Central. Si un envío queda pendiente, usa **Reintentar envío** cuando vuelva el servidor.
 
+## Pruebas y defensa
 
-## Archivos reutilizados
+En NetBeans, selecciona **Test Project**. La compilación limpia pasó las **42 pruebas JUnit**. También se comprobó el recorrido gráfico con los dos servidores y una consulta real al Banco Central.
 
-| Referencia | Archivos Java copiados |
-| --- | --- |
-| `sifac_Semana8` | `DemoEstados.java`, `DemoPrioridades.java`, `DemoThreadVsRunnable.java`, `ClienteConsulta.java`, `RepositorioPadron.java`, `Distrito.java`, `Elector.java`, `AtencionCliente.java`, `ServidorConcurrente.java`, `ServidorSecuencial.java` |
-| `sifac_Caja` | `ConsolaCaja.java` (adaptada), `EnviarDocumento.java`, `CentralDemo.java`, `ProtocoloPadron.java`, `RepositorioClientes.java`, `RepositorioClientesPadron.java`, `ServicioPadronException.java`, `Cliente.java`, `ServicioClientes.java`, `VerificarPadron.java` |
